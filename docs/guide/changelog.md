@@ -16,7 +16,11 @@ The project follows **semantic versioning**:
 
 ## Unreleased
 
-Scores and defaults are unchanged. Two results change because they were wrong; see **Behavior change**.
+---
+
+## v2.10.0
+
+Scores and defaults are unchanged. Three results change because they were wrong; see **Behavior change**. New: `exactNumbers` and `everyKey` to dedupe addresses and contact records safely.
 
 ### Added
 

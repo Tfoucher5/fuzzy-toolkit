@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://tfoucher5.github.io/fuzzy-toolkit/recipes/ai-agents",
-  "version": "2.9.0",
+  "version": "2.10.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "fuzzy-toolkit",
-      "version": "2.9.0",
+      "version": "2.10.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
