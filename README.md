@@ -104,7 +104,9 @@ import Fuse from 'fuzzy-toolkit/fuse'
 fuzzy-toolkit finds more results with typos and is faster with a reusable index, and it also grades answers, dedupes, joins lists and finds names in a text. Scores go from 0 to 100, higher is closer.
 
 **Does it work with AI assistants?**
-Yes. `npx fuzzy-toolkit mcp` gives agents the tools, and `npx fuzzy-toolkit ai-setup` teaches your project's assistants the API.
+Yes. `npx fuzzy-toolkit mcp` gives agents the tools, and `npx fuzzy-toolkit ai-setup` teaches your project's assistants the API. You can browse the MCP server's tools and try it online on [Glama](https://glama.ai/mcp/servers/Tfoucher5/fuzzy-toolkit).
+
+[![fuzzy-toolkit MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/Tfoucher5/fuzzy-toolkit/badges/score.svg)](https://glama.ai/mcp/servers/Tfoucher5/fuzzy-toolkit)
 
 ## Contributing
 
