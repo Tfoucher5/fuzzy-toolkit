@@ -60,7 +60,8 @@
     "vue-composable",
     "svelte-store",
     "web-worker",
-    "worker"
+    "worker",
+    "guess-rater"
   ],
   "license": "MIT",
   "author": "Theo Foucher",
