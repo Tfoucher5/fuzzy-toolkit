@@ -16,6 +16,13 @@ The project follows **semantic versioning**:
 
 ## Unreleased
 
+No code change: scores, defaults and outputs are the same.
+
+### Documentation
+
+- README: demo GIFs (search as you type with typos, "did you mean", dedupe, CSV header mapping), first examples on search, dedupe and CSV field mapping, the former name `guess-rater` in the header, and no stars badge.
+- `guess-rater` added to the npm keywords so the old name still finds the package.
+
 ---
 
 ## v2.10.0

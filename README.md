@@ -1,14 +1,14 @@
 <h1 align="center">fuzzy-toolkit</h1>
 
 <p align="center"><strong>Close enough is a match.</strong><br>
-Fuzzy string matching for JavaScript and TypeScript: typos, accents, word order, numbers in words and noise are handled for you, from 10 kB with zero dependencies.</p>
+Fuzzy string matching for JavaScript and TypeScript: typos, accents, word order, numbers in words and noise are handled for you, from 10 kB with zero dependencies.<br>
+<sub>Formerly <a href="https://www.npmjs.com/package/guess-rater">guess-rater</a>. A drop-in replacement for <code>string-similarity</code> and Fuse.js.</sub></p>
 
 <p align="center">
 <a href="https://www.npmjs.com/package/fuzzy-toolkit"><img alt="npm version" src="https://img.shields.io/npm/v/fuzzy-toolkit?logo=npm&color=4338ca"></a>
 <a href="https://www.npmjs.com/package/fuzzy-toolkit"><img alt="npm downloads" src="https://img.shields.io/npm/dm/fuzzy-toolkit?color=4338ca"></a>
 <a href="https://bundlejs.com/?q=fuzzy-toolkit"><img alt="min+gzip size" src="https://img.shields.io/bundlejs/size/fuzzy-toolkit"></a>
 <a href="./package.json"><img alt="zero dependencies" src="https://img.shields.io/badge/dependencies-0-brightgreen"></a>
-<a href="https://github.com/Tfoucher5/fuzzy-toolkit/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Tfoucher5/fuzzy-toolkit?style=flat&logo=github"></a>
 <br>
 <a href="https://github.com/Tfoucher5/fuzzy-toolkit/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Tfoucher5/fuzzy-toolkit/ci.yml?branch=master&label=CI"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/Tfoucher5/fuzzy-toolkit"><img alt="OpenSSF Scorecard" src="https://api.scorecard.dev/projects/github.com/Tfoucher5/fuzzy-toolkit/badge"></a>
@@ -31,26 +31,43 @@ Fuzzy string matching for JavaScript and TypeScript: typos, accents, word order,
 npm install fuzzy-toolkit
 ```
 
-```ts
-import { check, search, closest, find, dedupe } from 'fuzzy-toolkit'
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo.gif" width="760" alt="Typing 'iphnoe pro', 'samsng galxy' and 'plasytation 5' in a search box: .includes() finds nothing, fuzzy-toolkit finds iPhone 15 Pro, Samsung Galaxy S24 and PlayStation 5 as you type"></p>
 
-check('bohemian rapsody', 'Bohemian Rhapsody')    // { verdict: 'correct', score: 94.12 }
-search('new yo', cities, { preset: 'search' })     // New York, New York City
-closest('pyhton', ['python', 'java', 'php'])?.item // 'python'
-find("je crois que c'est bohemian rapsody", 'Bohemian Rhapsody') // where it is in the text
-dedupe(['Beyoncé', 'beyonce', 'Adele'])            // ['Beyoncé', 'Adele']
+```ts
+import { search, closest, dedupe, mapFields, check } from 'fuzzy-toolkit'
+
+search('iphnoe pro', products, { preset: 'search' })   // [{ item: 'iPhone 15 Pro', score: 85.81 }]
+closest('pyhton', ['python', 'java', 'php'])?.item      // 'python'
+dedupe(['Acme Inc.', 'ACME inc', 'Globex'])            // ['Acme Inc.', 'Globex']
+mapFields(['E-mail Address', 'First_Name', 'tel'], ['email', 'firstName', 'phone']).mapping
+// { First_Name: 'firstName', tel: 'phone', 'E-mail Address': 'email' }
+check('bohemian rapsody', 'Bohemian Rhapsody')         // { verdict: 'correct', score: 94.12 }
 ```
 
-Scores go from 0 to 100, and the default threshold is 80.
+Scores go from 0 to 100, and the default threshold is 80. AI agents get the same functions as tools with `npx fuzzy-toolkit mcp`.
 
 ## Why fuzzy-toolkit
 
-- **Right by default.** On 3,000 simulated blind-test guesses, 97.6% of right answers were accepted and 0% of wrong ones.
 - **One function per job.** Grade answers (`check`), search as you type (`createIndex`), suggest corrections (`closest`), spot names in a message (`find`, `findAll`), clean data (`dedupe`, `standardize`, `join`), map CSV headers to your schema (`mapFields`), repair what a model returned (`repair`), show what was misspelled (`diff`).
 - **Finds more, waits less.** On song titles with typos it finds more than Fuse.js, 13 times faster ([benchmarks](https://tfoucher5.github.io/fuzzy-toolkit/guide/benchmarks)).
+- **Right by default.** On 3,000 simulated blind-test guesses, 97.6% of right answers were accepted and 0% of wrong ones.
 - **Speaks 6 languages.** Numbers in words, articles and sounds in English, French, Spanish, German, Italian and Dutch, plus your own packs.
 - **Small and typed.** 10 to 14 kB (min+gzip) for the usual imports, no dependencies, ESM and CommonJS, Node 18+, Bun, Deno and every browser. Every option autocompletes.
 - **More than a library.** React, Vue and Svelte helpers, a Web Worker for huge lists, a command line tool for CSV files, and an MCP server for AI agents.
+
+## See it work
+
+**"Did you mean?"** for commands, tags or product names: `closest(input, commands)`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo-didyoumean.gif" width="760" alt="A command line answers mistyped commands pubilsh, instal, udpate and serach with Did you mean publish, install, update and search"></p>
+
+**Clean a list** with typos, accents, case and punctuation: `group(data)` shows what goes together, `dedupe(data)` keeps one of each.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo-dedupe.gif" width="760" alt="Ten artist names such as Beyoncé, beyonce and BEYONCE are colored by group, then dedupe keeps five: Beyoncé, Taylor Swift, The Weeknd, Daft Punk, Adele"></p>
+
+**Map CSV headers to your schema**, synonyms included: `mapFields(csvHeaders, schema)`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo-mapfields.gif" width="760" alt="CSV headers E-mail Address, First_Name, Last Name, Phone #, Zip and DOB are linked to email, firstName, lastName, phoneNumber, postalCode and birthDate"></p>
 
 ## Coming from `string-similarity`
 
