@@ -55,6 +55,20 @@ Scores go from 0 to 100, and the default threshold is 80. AI agents get the same
 - **Small and typed.** 10 to 14 kB (min+gzip) for the usual imports, no dependencies, ESM and CommonJS, Node 18+, Bun, Deno and every browser. Every option autocompletes.
 - **More than a library.** React, Vue and Svelte helpers, a Web Worker for huge lists, a command line tool for CSV files, and an MCP server for AI agents.
 
+## See it work
+
+**"Did you mean?"** for commands, tags or product names: `closest(input, commands)`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo-didyoumean.gif" width="760" alt="A command line answers mistyped commands pubilsh, instal, udpate and serach with Did you mean publish, install, update and search"></p>
+
+**Clean a list** with typos, accents, case and punctuation: `group(data)` shows what goes together, `dedupe(data)` keeps one of each.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo-dedupe.gif" width="760" alt="Ten artist names such as Beyoncé, beyonce and BEYONCE are colored by group, then dedupe keeps five: Beyoncé, Taylor Swift, The Weeknd, Daft Punk, Adele"></p>
+
+**Map CSV headers to your schema**, synonyms included: `mapFields(csvHeaders, schema)`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/Tfoucher5/fuzzy-toolkit/master/.github/demo-mapfields.gif" width="760" alt="CSV headers E-mail Address, First_Name, Last Name, Phone #, Zip and DOB are linked to email, firstName, lastName, phoneNumber, postalCode and birthDate"></p>
+
 ## Coming from `string-similarity`
 
 [`string-similarity`](https://www.npmjs.com/package/string-similarity) is no longer maintained. Change the import, nothing else: same functions, same results, faster.

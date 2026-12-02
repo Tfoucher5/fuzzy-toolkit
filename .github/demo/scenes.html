@@ -1,0 +1,68 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#0f172a;font:15px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e2e8f0}
+.wrap{width:760px;height:var(--h,300px);padding:26px 28px;position:relative}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.title{font-size:13px;color:#94a3b8;margin-bottom:14px}.title b{color:#a5b4fc;font-weight:600}
+.term{background:#020617;border:1px solid #334155;border-radius:10px;padding:14px 18px;font-size:16px;height:calc(100% - 40px);overflow:hidden}
+.term .p{color:#64748b}.term .err{color:#fca5a5}.term .hint{color:#a5b4fc}.term .ok{color:#86efac}
+.caret{display:inline-block;width:9px;height:18px;background:#a5b4fc;vertical-align:middle}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.h3{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;font-weight:600}
+.chip{display:inline-block;padding:5px 11px;border-radius:7px;background:#1e293b;margin:0 6px 7px 0;transition:none;border:1px solid transparent}
+.row{display:flex;justify-content:space-between;align-items:center;background:#1e293b;border-radius:8px;padding:7px 12px;margin-bottom:7px;height:34px;border:1px solid transparent}
+.score{font-size:12px;color:#a5b4fc}
+svg.lines{position:absolute;left:0;top:0;pointer-events:none}
+</style></head><body><div class="wrap" id="w"></div>
+<script type="module">
+import { closest, group, dedupe, mapFields } from '/dist/esm/index.js'
+const W=document.getElementById('w'); const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])
+const C=['#6366f1','#0ea5e9','#10b981','#f59e0b','#ec4899','#a855f7']
+const scenes={}
+// 1. did you mean
+scenes.didyoumean=()=>{
+  const cmds=['install','uninstall','update','publish','run','test','init','audit','login','search']
+  const typos=['pubilsh','instal','udpate','serach']; const frames=[]; const done=[]
+  const render=(lines,cur)=>`<div class="title mono"><b>fuzzy-toolkit</b> · closest(input, commands)</div><div class="term mono">${lines.slice(cur!==null&&cur!==''?-2:-3).join('')}${cur!==null?`<div><span class="p">$ </span>mycli ${esc(cur)}<span class="caret"></span></div>`:''}</div>`
+  frames.push(...Array(5).fill(render([], '')))
+  for(const t of typos){
+    for(let i=1;i<=t.length;i++) frames.push(render(done,t.slice(0,i)))
+    frames.push(...Array(3).fill(render(done,t)))
+    const m=closest(t,cmds)
+    done.push(`<div><span class="p">$ </span>mycli ${esc(t)}</div><div class="err">Unknown command "${esc(t)}".</div><div class="hint">Did you mean "${m.item}"? <span class="p">(score ${m.score.toFixed(0)})</span></div>`)
+    frames.push(...Array(14).fill(render(done,'')))
+  }
+  frames.push(...Array(10).fill(render(done,'')))
+  return {h:330,frames}
+}
+// 2. dedupe
+scenes.dedupe=()=>{
+  const raw=['Beyoncé','Taylor Swift','The Weeknd','beyonce','Daft Punk','taylor swfit','the weekend','BEYONCE ','daft-punk','Adele']
+  const g=group(raw); const out=dedupe(raw); const col=new Map(); g.forEach((grp,i)=>grp.forEach(x=>col.set(x,C[i%C.length])))
+  const render=(nColored,nOut,title)=>`<div class="title mono"><b>fuzzy-toolkit</b> · ${title}</div><div class="cols"><div><div class="h3 mono">your data</div>${raw.map(x=>{const gi=g.findIndex(gr=>gr.includes(x));const c=gi<nColored?col.get(x):null;return `<span class="chip mono" style="${c?`background:${c}33;border-color:${c}`:''}">${esc(x.trim()===x?x:x.trim()+'␣')}</span>`}).join('')}</div><div><div class="h3 mono">${nOut?'dedupe(data)':''}</div>${out.slice(0,nOut).map(x=>`<span class="chip mono" style="background:${col.get(x)}33;border-color:${col.get(x)}">${esc(x)}</span>`).join('')}</div></div>`
+  const frames=[]; frames.push(...Array(10).fill(render(0,0,'group(data)')))
+  for(let i=1;i<=g.length;i++) frames.push(...Array(6).fill(render(i,0,'group(data)')))
+  frames.push(...Array(6).fill(render(g.length,0,'group(data)')))
+  for(let i=1;i<=out.length;i++) frames.push(...Array(4).fill(render(g.length,i,'dedupe(data)')))
+  frames.push(...Array(30).fill(render(g.length,out.length,'dedupe(data)')))
+  return {h:250,frames}
+}
+// 3. mapFields
+scenes.mapfields=()=>{
+  const from=['E-mail Address','First_Name','Last Name','Phone #','Zip','DOB'], to=['firstName','lastName','email','birthDate','postalCode','phoneNumber']
+  const r=mapFields(from,to); const ms=r.matches
+  const top=78, rowH=41
+  const render=(n)=>{
+    const shown=ms.slice(0,n)
+    const lines=shown.map(m=>{const y1=top+from.indexOf(m.from)*rowH+17,y2=top+to.indexOf(m.to)*rowH+17;return `<path d="M 290 ${y1} C 380 ${y1}, 380 ${y2}, 470 ${y2}" stroke="#6366f1" stroke-width="2" fill="none"/>`}).join('')
+    const on=x=>shown.some(m=>m.from===x||m.to===x)
+    return `<div class="title mono"><b>fuzzy-toolkit</b> · mapFields(csvHeaders, schema)</div><div style="display:grid;grid-template-columns:262px 1fr 262px"><div><div class="h3 mono">CSV headers</div>${from.map(x=>`<div class="row mono" style="${on(x)?'border-color:#6366f1;background:#312e81':''}">${esc(x)}</div>`).join('')}</div><div></div><div><div class="h3 mono">your schema</div>${to.map(x=>{const m=shown.find(m=>m.to===x);return `<div class="row mono" style="${m?'border-color:#6366f1;background:#312e81':''}"><span>${esc(x)}</span><span class="score">${m?m.score.toFixed(0):''}</span></div>`}).join('')}</div></div><svg class="lines" width="760" height="340">${lines}</svg>`
+  }
+  const frames=[]; frames.push(...Array(10).fill(render(0)))
+  for(let i=1;i<=ms.length;i++) frames.push(...Array(6).fill(render(i)))
+  frames.push(...Array(30).fill(render(ms.length)))
+  return {h:340,frames}
+}
+window.load=name=>{const s=scenes[name]();W.style.setProperty('--h',s.h+'px');window.frames_=s.frames;return {h:s.h,n:s.frames.length}}
+window.show=i=>{W.innerHTML=window.frames_[i]}
+window.ready=true
+</script></body></html>
