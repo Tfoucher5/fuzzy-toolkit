@@ -16,7 +16,11 @@ The project follows **semantic versioning**:
 
 ## Unreleased
 
-No code change: scores, defaults and outputs are the same.
+---
+
+## v2.10.1
+
+Documentation only: no code change, scores, defaults and outputs are the same as 2.10.0. This release brings the new README to the npm page.
 
 ### Documentation
 
