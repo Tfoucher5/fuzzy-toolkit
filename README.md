@@ -46,6 +46,9 @@ check('bohemian rapsody', 'Bohemian Rhapsody')         // { verdict: 'correct', 
 
 Scores go from 0 to 100, and the default threshold is 80. AI agents get the same functions as tools with `npx fuzzy-toolkit mcp`.
 
+> **Built by everyone, for every situation.** Anyone can propose anything: a new algorithm, a language, a preset for your data, an adapter for your framework or runtime, a speed-up. A one-line idea is enough to start. The only rules: zero runtime dependencies, it runs everywhere, and existing results never change by surprise.
+> [Propose something](https://github.com/Tfoucher5/fuzzy-toolkit/issues/new/choose) · [Good first issues](https://github.com/Tfoucher5/fuzzy-toolkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [How to contribute](CONTRIBUTING.md)
+
 ## Why fuzzy-toolkit
 
 - **One function per job.** Grade answers (`check`), search as you type (`createIndex`), suggest corrections (`closest`), spot names in a message (`find`, `findAll`), clean data (`dedupe`, `standardize`, `join`), map CSV headers to your schema (`mapFields`), repair what a model returned (`repair`), show what was misspelled (`diff`).
@@ -110,7 +113,16 @@ Yes. `npx fuzzy-toolkit mcp` gives agents the tools, and `npx fuzzy-toolkit ai-s
 
 ## Contributing
 
-Bug reports with a wrong score, new languages, presets and feature ideas are very welcome. To write a language pack or a preset, `npx fuzzy-toolkit new-pack language pt` starts the package, and the [Wanted list](https://tfoucher5.github.io/fuzzy-toolkit/extensions#wanted) shows what people asked for. Otherwise open an [issue](https://github.com/Tfoucher5/fuzzy-toolkit/issues) or a [discussion](https://github.com/Tfoucher5/fuzzy-toolkit/discussions). See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+fuzzy-toolkit aims to be the fuzzy matching toolkit for everyone: any language, any kind of data, any environment. That only works if people bring what they need, so **every kind of proposal is welcome**:
+
+- **Algorithms and metrics**: a new distance, a better score for some kind of text.
+- **Languages**: numbers in words, articles and sounds for your language. `npx fuzzy-toolkit new-pack language pt` starts the package.
+- **Presets and extensions** for your data (addresses, product codes, medicine...). `npx fuzzy-toolkit new-pack preset <name>` starts it.
+- **Adapters and integrations** for a framework, a runtime, a database, a tool.
+- **Speed and size**: faster code, smaller bundles.
+- **Wrong results**, docs, recipes, examples.
+
+The fast way in: a small fix can go straight to a pull request; for anything else, open an [idea or proposal](https://github.com/Tfoucher5/fuzzy-toolkit/issues/new/choose), even rough, and you'll get an answer on how to land it. A language pack or a preset can also live as your own npm package, with no approval needed. The [Wanted list](https://tfoucher5.github.io/fuzzy-toolkit/extensions#wanted) and the [good first issues](https://github.com/Tfoucher5/fuzzy-toolkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22) show what people asked for. English or French, both are fine. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Everyone who contributed is on the [Contributors page](https://tfoucher5.github.io/fuzzy-toolkit/contributors).
 
