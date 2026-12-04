@@ -13,6 +13,9 @@ import {
   joinRecords,
   dedupeRecords,
   type RecordComparison,
+  tune,
+  mergeRankings,
+  type TuneResult,
   repair,
   type FieldMapping,
   defineLanguage,
@@ -233,3 +236,11 @@ const kept: Customer[] = dedupeRecords(customers, recordOptions);
 const joinedRecord: Customer | undefined = joinRecords(customers, customers, { fields: ['name'], unique: true })[0]!.match?.item;
 // @ts-expect-error fields are required
 compareRecords(customers[0]!, customers[0]!, {});
+
+// tune: labelled pairs in, options out.
+const tuned: TuneResult = tune([['a', 'b', false], { a: 'x', b: 'x', match: true }], { goal: 'precision', candidates: [{}, { phonetic: true }] });
+similarity('a', 'b', tuned.options);
+// @ts-expect-error the label is a boolean
+tune([['a', 'b', 'yes']]);
+// mergeRankings: items keep their type.
+const mergedFirst: { id: number } | undefined = mergeRankings<{ id: number }>([[{ id: 1 }]], { key: (p) => p.id })[0]?.item;

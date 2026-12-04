@@ -246,6 +246,56 @@ joinRecords(orders, customers, { ...options, unique: true })
 
 Unlike `dedupe(items, { keys, everyKey: true })`, which needs every field to match on its own, record functions weigh the fields: a typo in the name can be made up for by an identical address.
 
+## tune
+
+*Since 2.11.0.*
+
+```ts
+tune(pairs: readonly LabelledPair[], options?: TuneOptions): TuneResult
+```
+
+Picks the options and threshold that best separate your examples: pairs of texts labelled as matching (`true`) or not (`false`), as `[a, b, match]` or `{ a, b, match }`. It tries a few configurations (`partial`, `phonetic`, `acronyms`, `exactNumbers`, word order, spaces, the other algorithms), then combinations of the best ones, finds the best threshold for each, and returns the best with its precision, recall, F1, accuracy and the pairs it still gets wrong. 30 to 100 real pairs, with both kinds, are a good start; more is better.
+
+- Options you pass (`ignoreWords`, `languages`, a `preset`...) are kept in every configuration.
+- `candidates`: your own configurations to try, instead of the default ones. `[{}]` only picks a threshold.
+- `goal`: `'f1'` (default, balances both errors), `'precision'` (few wrong matches) or `'recall'` (few missed matches).
+
+```ts
+const { options, f1, falsePositives, falseNegatives } = tune([
+  ['Jean Dupont', 'Dupont Jean', true],
+  ['IBM', 'International Business Machines', true],
+  ['Apollo 11', 'Apollo 13', false],
+  ['Marie Curie', 'Pierre Curie', false],
+  // ...
+])
+options // { acronyms: true, exactNumbers: true, threshold: 73.33 }
+isMatch(a, b, options)
+```
+
+The threshold sits halfway between the lowest matching score and the next one down, to leave a margin. Check `falsePositives` and `falseNegatives`: they often show a label to fix, or an `ignoreWords` to add.
+
+## mergeRankings
+
+*Since 2.11.0.*
+
+```ts
+mergeRankings<T>(lists: readonly (readonly unknown[])[], options?: MergeRankingsOptions<T>): MergedItem<T>[]
+```
+
+Merges ranked lists, best first, into one with Reciprocal Rank Fusion (RRF): an item scores `weight / (k + rank)` in each list it appears in. For hybrid search: combine `search` results with full-text or embedding (vector) results without making their scores comparable. A list can hold items or results with an `item` property (what `search` returns).
+
+- `key`: what identifies an item across lists (default: the item itself).
+- `weights`: importance of each list, default 1 each.
+- `k`: default 60; higher gives lower-ranked items more say.
+- `limit`: maximum number of results.
+
+```ts
+const fuzzy = search(query, products, { keys: ['name'], preset: 'search' })
+const semantic = await vectorStore.query(query) // [{ item, score }], best first
+mergeRankings([fuzzy, semantic], { key: (p) => p.id, limit: 10 })
+// [{ item, score: 0.0325, ranks: [2, 1] }, { item, score: 0.0164, ranks: [1, null] }, ...]
+```
+
 ## standardize
 
 *Since 2.9.0.*

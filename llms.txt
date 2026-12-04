@@ -35,7 +35,7 @@ Extended search (`useExtendedSearch`), logical queries (`{ $and }`, `{ $or }`), 
 ## Main API (import from 'fuzzy-toolkit')
 
 ```ts
-import { similarity, isMatch, closest, search, createIndex, loadIndex, highlight, find, findAll, fingerprint, dedupe, standardize, group, join, check, checkAll, diff, normalize, compare, createMatcher, mapFields, repair, compareRecords, dedupeRecords, groupRecords, joinRecords } from 'fuzzy-toolkit'
+import { similarity, isMatch, closest, search, createIndex, loadIndex, highlight, find, findAll, fingerprint, dedupe, standardize, group, join, check, checkAll, diff, normalize, compare, createMatcher, mapFields, repair, tune, mergeRankings, compareRecords, dedupeRecords, groupRecords, joinRecords } from 'fuzzy-toolkit'
 
 similarity('stairway to heven', 'Stairway to Heaven')  // 94.44 (0 to 100)
 isMatch('Molière', 'moliere')                            // true (threshold 80 by default)
@@ -61,6 +61,8 @@ join(orders, customers, { left: 'customer', right: 'name', unique: true }) // [{
 const rec = { fields: { name: { weight: 3, ignoreWords: ['inc', 'sas'] }, address: { weight: 2, exactNumbers: true }, zip: { weight: 0, minScore: 100 /* must agree */ } }, blockBy: (r) => r.zip /* only compare same zip: fast on big lists */ }
 compareRecords(a, b, rec)        // { score, match, threshold, fields: { name: { score, weight, a, b, scores }, ... }, failed, missing }
 dedupeRecords(customers, rec); groupRecords(customers, rec) // empty fields are left out of the score
+tune([['Jean Dupont', 'Dupont Jean', true], ['Apollo 11', 'Apollo 13', false] /* 30-100 real labelled pairs */]) // (2.11.0+) { options, threshold, precision, recall, f1, falsePositives, falseNegatives }: pick options from examples
+mergeRankings([fuzzyResults, vectorResults], { key: (p) => p.id, limit: 10 }) // (2.11.0+) Reciprocal Rank Fusion for hybrid search: [{ item, score, ranks }]
 joinRecords(orders, customers, { ...rec, unique: true }) // [{ item, index, match: { item, index, score, fields: { name: 100, ... } } }]
 check('bohemian rapsody', 'Bohemian Rhapsody').verdict   // 'correct' | 'close' | 'wrong'
 diff('rapsody', 'Rhapsody')                              // what was misspelled

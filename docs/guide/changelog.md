@@ -24,6 +24,8 @@ Scores and defaults are unchanged, except with `exactNumbers: true`, which was b
 
 ### Added
 
+- `tune(pairs)`: give 30 to 100 pairs labelled as matching or not, get the options and threshold that separate them best, with precision, recall, F1 and the pairs still wrong. Tries `partial`, `phonetic`, `acronyms`, `exactNumbers`, word order and the other algorithms, and their combinations. See [tune](/api/#tune).
+- `mergeRankings(lists)`: Reciprocal Rank Fusion, to merge fuzzy results with full-text or embedding (vector) search results into one ranking. See [mergeRankings](/api/#mergerankings).
 - `blockBy` for `dedupe`, `group`, `standardize` and `join`: only items sharing a key are compared (`blockBy: (item) => item.zip`), so large lists stay fast. Opt-in: without it nothing changes. See [dedupe / group](/api/#dedupe-group).
 - Record linkage: `compareRecords`, `groupRecords`, `dedupeRecords` and `joinRecords` compare objects field by field, each field with its own weight and options, and combine the field scores into one weighted score. `minScore` makes a field mandatory (a postal code that must agree), `blockBy` only compares records sharing a key so large lists stay fast, and `compareRecords` returns each field's score. See [Records](/api/#records-comparerecords-grouprecords-deduperecords-joinrecords).
 

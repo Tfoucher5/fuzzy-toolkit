@@ -19,6 +19,8 @@ const cases = {
   'standardize': `export { standardize } from './dist/esm/index.js'`,
   'findAll': `export { findAll } from './dist/esm/index.js'`,
   'compareRecords / joinRecords': `export { compareRecords, dedupeRecords, joinRecords } from './dist/esm/index.js'`,
+  'tune': `export { tune } from './dist/esm/index.js'`,
+  'mergeRankings': `export { mergeRankings } from './dist/esm/index.js'`,
   'mapFields': `export { mapFields } from './dist/esm/index.js'`,
   'repair': `export { repair } from './dist/esm/index.js'`,
   'levenshtein / damerau': `export { levenshtein, damerau } from './dist/esm/index.js'`,
