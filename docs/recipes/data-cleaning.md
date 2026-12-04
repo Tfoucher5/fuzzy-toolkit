@@ -56,6 +56,15 @@ dedupeRecords(customers, options)
 compareRecords(customers[0], customers[1], options).fields // each field's score, to tune the weights
 ```
 
+### Large lists
+
+On tens of thousands of rows, tell `dedupe` which items can be duplicates at all with `blockBy` (*since 2.11.0*): only items sharing that key are compared. Use a key duplicates always share, such as a postal code, a country or the first letter.
+
+```ts
+dedupe(customers, { keys: 'name', blockBy: (c) => c.zip })
+join(orders, customers, { left: 'name', right: 'name', blockBy: (r) => r.country })
+```
+
 ## See the groups
 
 `group()` returns every group, in the original order, so you can review before merging.

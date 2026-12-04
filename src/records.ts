@@ -4,6 +4,7 @@
 // Standalone on purpose: nothing here changes what the other functions return,
 // and bundles that don't use records don't carry it.
 
+import { keyBlocks } from './blocking.js';
 import { mergeOptions } from './core.js';
 import { getEngine, maxPossibleScore, scorePrepared, type Engine, type Prepared } from './engine.js';
 import { reader } from './matcher.js';
@@ -153,7 +154,7 @@ function compile(options: RecordOptions<never>): Compiled {
   const threshold = options.threshold ?? 80;
   if (typeof threshold !== 'number' || Number.isNaN(threshold)) bad(`threshold must be a number 0 to 100, got ${JSON.stringify(threshold)}.`);
   const blockBy = options.blockBy as ((record: unknown) => unknown) | undefined;
-  if (blockBy !== undefined && typeof blockBy !== 'function') bad('blockBy must be a function: (record) => key.');
+  if (blockBy !== undefined) keyBlocks(blockBy);
   const compiled = { fields, threshold, blockBy };
   compiledCache.set(options, compiled);
   return compiled;
@@ -221,12 +222,6 @@ function scoreRecords(a: Read, b: Read, fields: readonly Field[], floor: number,
   }
   if (!compared) return -1;
   return total > 0 ? round(sum / total) : 0;
-}
-
-function blockKeys(record: unknown, blockBy: (record: unknown) => unknown): string[] {
-  const keys: string[] = [];
-  valuesOf(blockBy(record), keys);
-  return keys.filter((k) => k !== '');
 }
 
 function fieldScores(fields: readonly Field[], scores: readonly (number | null)[]): Record<string, number | null> {
@@ -300,16 +295,11 @@ export function groupRecords<T>(items: readonly T[], options: RecordOptions<T>):
   if (!Array.isArray(items)) bad('Expected an array of records.');
   const { fields, threshold, blockBy } = compile(options as RecordOptions<never>);
   const groups: { leader: Read; members: T[] }[] = [];
-  const blocks = new Map<string, number[]>();
+  const blocks = blockBy ? keyBlocks(blockBy) : null;
   for (const item of items as T[]) {
     const read = readRecord(item, fields);
-    const keys = blockBy ? blockKeys(item, blockBy) : null;
-    let candidates: Iterable<number>;
-    if (keys) {
-      const ids = new Set<number>();
-      for (const key of keys) for (const id of blocks.get(key) ?? []) ids.add(id);
-      candidates = [...ids].sort((x, y) => x - y);
-    } else candidates = groups.keys();
+    const keys = blocks ? blocks.keysOf(item) : null;
+    const candidates: Iterable<number> = blocks ? blocks.ids(keys!) : groups.keys();
     let home = -1;
     let best = threshold;
     for (const g of candidates) {
@@ -319,11 +309,7 @@ export function groupRecords<T>(items: readonly T[], options: RecordOptions<T>):
     }
     if (home !== -1) groups[home]!.members.push(item);
     else {
-      for (const key of keys ?? []) {
-        const list = blocks.get(key);
-        if (list) list.push(groups.length);
-        else blocks.set(key, [groups.length]);
-      }
+      blocks?.add(groups.length, keys!);
       groups.push({ leader: read, members: [item] });
     }
   }
@@ -359,24 +345,11 @@ export function joinRecords<L, R>(
   if (!Array.isArray(left) || !Array.isArray(right)) bad('Expected two arrays of records.');
   const { fields, threshold, blockBy } = compile(options as RecordOptions<never>);
   const reads = (right as R[]).map((r) => readRecord(r, fields));
-  const blocks = new Map<string, number[]>();
-  if (blockBy) {
-    (right as R[]).forEach((r, i) => {
-      for (const key of new Set(blockKeys(r, blockBy))) {
-        const list = blocks.get(key);
-        if (list) list.push(i);
-        else blocks.set(key, [i]);
-      }
-    });
-  }
+  const blocks = blockBy ? keyBlocks(blockBy) : null;
+  (right as R[]).forEach((r, i) => blocks?.add(i, blocks.keysOf(r)));
   const candidates = (item: L, limit: number): RecordMatch<R>[] => {
     const read = readRecord(item, fields);
-    let pool: Iterable<number>;
-    if (blockBy) {
-      const ids = new Set<number>();
-      for (const key of blockKeys(item, blockBy)) for (const id of blocks.get(key) ?? []) ids.add(id);
-      pool = [...ids].sort((x, y) => x - y);
-    } else pool = reads.keys();
+    const pool: Iterable<number> = blocks ? blocks.ids(blocks.keysOf(item)) : reads.keys();
     const found: { index: number; score: number }[] = [];
     for (const i of pool) {
       const floor = found.length >= limit ? found[limit - 1]!.score : threshold;

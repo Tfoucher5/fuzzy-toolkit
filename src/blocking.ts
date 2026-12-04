@@ -113,3 +113,46 @@ export function createBlocker(corpus: Iterable<readonly Prepared[]>, threshold: 
     },
   };
 }
+
+/**
+ * Blocking by keys the caller gives (`blockBy`): only items sharing a key are
+ * compared. Unlike {@link createBlocker}, it can leave out pairs that match.
+ */
+export interface KeyBlocks {
+  /** The keys of an item: none when `blockBy` returns `undefined`, `null`, `''` or an empty array. */
+  keysOf(item: unknown): string[];
+  /** Makes `id` findable through these keys. */
+  add(id: number, keys: readonly string[]): void;
+  /** Ids sharing one of these keys, in increasing order. */
+  ids(keys: readonly string[]): number[];
+}
+
+export function keyBlocks(blockBy: (item: never) => unknown): KeyBlocks {
+  if (typeof blockBy !== 'function') throw new TypeError('[fuzzy-toolkit] blockBy must be a function: (item) => key.');
+  const blocks = new Map<string, number[]>();
+  const collect = (value: unknown, out: string[]): void => {
+    if (value == null || value === '') return;
+    if (Array.isArray(value)) for (const v of value) collect(v, out);
+    else out.push(String(value));
+  };
+  return {
+    keysOf(item) {
+      const out: string[] = [];
+      collect((blockBy as (item: unknown) => unknown)(item), out);
+      return out;
+    },
+    add(id, keys) {
+      for (const key of new Set(keys)) {
+        const list = blocks.get(key);
+        if (list) list.push(id);
+        else blocks.set(key, [id]);
+      }
+    },
+    ids(keys) {
+      if (keys.length === 1) return blocks.get(keys[0]!) ?? [];
+      const ids = new Set<number>();
+      for (const key of keys) for (const id of blocks.get(key) ?? []) ids.add(id);
+      return [...ids].sort((x, y) => x - y);
+    },
+  };
+}

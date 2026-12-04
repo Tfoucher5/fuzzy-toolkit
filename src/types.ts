@@ -406,6 +406,14 @@ export interface GroupOptions<T> extends MatchOptions {
    * @since 2.10.0
    */
   everyKey?: boolean;
+  /**
+   * Only compares items that share a key, to handle large lists: `(item) => item.zip`,
+   * or several keys `(item) => [item.zip, item.phone]`. Items in different
+   * blocks are never matched, and an item without a key (`undefined`,
+   * `null`, `''`) is matched with nothing.
+   * @since 2.11.0
+   */
+  blockBy?: (item: T) => unknown;
 }
 
 /** Same as `O`, but `keys` is required unless items are strings. */
@@ -494,6 +502,14 @@ export interface JoinOptions<L, R> extends MatchOptions {
    * @default false
    */
   unique?: boolean;
+  /**
+   * Only compares items that share a key, to handle large lists: `(item) => item.zip`,
+   * or several keys `(item) => [item.zip, item.phone]`. Items in different
+   * blocks are never matched, and an item without a key (`undefined`,
+   * `null`, `''`) is matched with nothing.
+   * @since 2.11.0
+   */
+  blockBy?: (item: L | R) => unknown;
 }
 
 /** One row of {@link join}: a left item and its best match on the right, if any. */

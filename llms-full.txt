@@ -52,6 +52,7 @@ dedupe(['Hey Jude', 'hey jude!', 'Let It Be'])           // ['Hey Jude', 'Let It
 dedupe(hugeList, { method: 'fingerprint' })              // instant: same words in any order
 dedupe(addresses, { threshold: 90, exactNumbers: true }) // dedupe: start at 90; exactNumbers (2.10.0+) keeps '10 Main St' and '11 Main St' apart
 dedupe(contacts, { keys: ['name', 'city', 'email'], everyKey: true }) // (2.10.0+) records: each key vs the same key, empty values never match
+dedupe(bigList, { keys: 'name', blockBy: (r) => r.zip }) // (2.11.0+) only compare items sharing a key: fast on 100k rows; also group, standardize, join
 standardize(['Paris', 'paris', 'Pariss', 'Lyon'])       // (2.9.0+) ['Paris', 'Paris', 'Paris', 'Lyon']: most common spelling per group
 fingerprint('Doe, John')                                 // 'doe john'
 group(names, { keys: 'name' })                           // [[dupes...], ...]
@@ -945,6 +946,15 @@ dedupeRecords(customers, options)
 compareRecords(customers[0], customers[1], options).fields // each field's score, to tune the weights
 ```
 
+### Large lists
+
+On tens of thousands of rows, tell `dedupe` which items can be duplicates at all with `blockBy` (*since 2.11.0*): only items sharing that key are compared. Use a key duplicates always share, such as a postal code, a country or the first letter.
+
+```ts
+dedupe(customers, { keys: 'name', blockBy: (c) => c.zip })
+join(orders, customers, { left: 'name', right: 'name', blockBy: (r) => r.country })
+```
+
 ## See the groups
 
 `group()` returns every group, in the original order, so you can review before merging.
@@ -1346,7 +1356,7 @@ checkAll('bohemian rapsody de queen', { title: 'Bohemian Rhapsody', artist: 'Que
 join<L, R>(left: readonly L[], right: readonly R[], options?: JoinOptions<L, R>): JoinRow<L, R>[]
 ```
 
-One row per left item, in order: `{ item, index, match }`, where `match` is the best right item as a `Match<R>`, or `undefined`. Options: `left` and `right` say where the text is (required for objects), `unique: true` uses each right item at most once. See [Cleaning data](https://tfoucher5.github.io/fuzzy-toolkit/recipes/data-cleaning#match-two-lists).
+One row per left item, in order: `{ item, index, match }`, where `match` is the best right item as a `Match<R>`, or `undefined`. Options: `left` and `right` say where the text is (required for objects), `unique: true` uses each right item at most once, `blockBy` (*since 2.11.0*) only looks among right items sharing a key with the left one (see [dedupe / group](#dedupe-group)). See [Cleaning data](https://tfoucher5.github.io/fuzzy-toolkit/recipes/data-cleaning#match-two-lists).
 
 ## closest
 
@@ -1459,6 +1469,12 @@ const contacts = [
 dedupe(contacts, { keys: ['name', 'city'] }).length                  // 1: the shared city is enough
 dedupe(contacts, { keys: ['name', 'city'], everyKey: true }).length  // 2
 dedupe(contacts, { keys: 'email', everyKey: true }).length           // 3: empty emails are not duplicates
+```
+
+For large lists, `blockBy` (*since 2.11.0*) only compares items that share a key: `(item) => item.zip`, or several keys `(item) => [item.zip, item.phone]` (sharing one is enough). Items in different blocks are never grouped, and an item without a key (`undefined`, `null`, `''`) stays alone, so pick a key that duplicates always share. It works with `everyKey`, `method: 'fingerprint'`, [`standardize`](#standardize) and [`join`](#join).
+
+```ts
+dedupe(customers, { keys: 'name', blockBy: (c) => c.zip }) // 20,000 rows in a fraction of a second
 ```
 
 ## Records: compareRecords, groupRecords, dedupeRecords, joinRecords

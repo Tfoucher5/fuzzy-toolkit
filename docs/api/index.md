@@ -80,7 +80,7 @@ checkAll('bohemian rapsody de queen', { title: 'Bohemian Rhapsody', artist: 'Que
 join<L, R>(left: readonly L[], right: readonly R[], options?: JoinOptions<L, R>): JoinRow<L, R>[]
 ```
 
-One row per left item, in order: `{ item, index, match }`, where `match` is the best right item as a `Match<R>`, or `undefined`. Options: `left` and `right` say where the text is (required for objects), `unique: true` uses each right item at most once. See [Cleaning data](/recipes/data-cleaning#match-two-lists).
+One row per left item, in order: `{ item, index, match }`, where `match` is the best right item as a `Match<R>`, or `undefined`. Options: `left` and `right` say where the text is (required for objects), `unique: true` uses each right item at most once, `blockBy` (*since 2.11.0*) only looks among right items sharing a key with the left one (see [dedupe / group](#dedupe-group)). See [Cleaning data](/recipes/data-cleaning#match-two-lists).
 
 ## closest
 
@@ -193,6 +193,12 @@ const contacts = [
 dedupe(contacts, { keys: ['name', 'city'] }).length                  // 1: the shared city is enough
 dedupe(contacts, { keys: ['name', 'city'], everyKey: true }).length  // 2
 dedupe(contacts, { keys: 'email', everyKey: true }).length           // 3: empty emails are not duplicates
+```
+
+For large lists, `blockBy` (*since 2.11.0*) only compares items that share a key: `(item) => item.zip`, or several keys `(item) => [item.zip, item.phone]` (sharing one is enough). Items in different blocks are never grouped, and an item without a key (`undefined`, `null`, `''`) stays alone, so pick a key that duplicates always share. It works with `everyKey`, `method: 'fingerprint'`, [`standardize`](#standardize) and [`join`](#join).
+
+```ts
+dedupe(customers, { keys: 'name', blockBy: (c) => c.zip }) // 20,000 rows in a fraction of a second
 ```
 
 ## Records: compareRecords, groupRecords, dedupeRecords, joinRecords
