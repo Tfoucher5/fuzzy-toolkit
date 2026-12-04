@@ -80,7 +80,7 @@ checkAll('bohemian rapsody de queen', { title: 'Bohemian Rhapsody', artist: 'Que
 join<L, R>(left: readonly L[], right: readonly R[], options?: JoinOptions<L, R>): JoinRow<L, R>[]
 ```
 
-One row per left item, in order: `{ item, index, match }`, where `match` is the best right item as a `Match<R>`, or `undefined`. Options: `left` and `right` say where the text is (required for objects), `unique: true` uses each right item at most once. See [Cleaning data](/recipes/data-cleaning#match-two-lists).
+One row per left item, in order: `{ item, index, match }`, where `match` is the best right item as a `Match<R>`, or `undefined`. Options: `left` and `right` say where the text is (required for objects), `unique: true` uses each right item at most once, `blockBy` (*since 2.11.0*) only looks among right items sharing a key with the left one (see [dedupe / group](#dedupe-group)). See [Cleaning data](/recipes/data-cleaning#match-two-lists).
 
 ## closest
 
@@ -193,6 +193,107 @@ const contacts = [
 dedupe(contacts, { keys: ['name', 'city'] }).length                  // 1: the shared city is enough
 dedupe(contacts, { keys: ['name', 'city'], everyKey: true }).length  // 2
 dedupe(contacts, { keys: 'email', everyKey: true }).length           // 3: empty emails are not duplicates
+```
+
+For large lists, `blockBy` (*since 2.11.0*) only compares items that share a key: `(item) => item.zip`, or several keys `(item) => [item.zip, item.phone]` (sharing one is enough). Items in different blocks are never grouped, and an item without a key (`undefined`, `null`, `''`) stays alone, so pick a key that duplicates always share. It works with `everyKey`, `method: 'fingerprint'`, [`standardize`](#standardize) and [`join`](#join).
+
+```ts
+dedupe(customers, { keys: 'name', blockBy: (c) => c.zip }) // 20,000 rows in a fraction of a second
+```
+
+## Records: compareRecords, groupRecords, dedupeRecords, joinRecords
+
+*Since 2.11.0.*
+
+```ts
+compareRecords<A, B>(a: A, b: B, options: RecordOptions): RecordComparison
+groupRecords<T>(items: readonly T[], options: RecordOptions<T>): T[][]
+dedupeRecords<T>(items: readonly T[], options: RecordOptions<T>): T[]
+joinRecords<L, R>(left: readonly L[], right: readonly R[], options: RecordOptions & { unique?: boolean }): RecordJoinRow<L, R>[]
+```
+
+Record linkage: two records are compared field by field, each field with its own options and weight, and the field scores are combined into one score, their weighted average. Use it to dedupe customers or contacts, or to join two exports where no single column is enough.
+
+- `fields`: names (`['name', 'city']`), or each name with its weight (`{ name: 3, city: 1 }`) or its own options: `weight` (default 1), `minScore` (0 to 100: the records never match when this field, filled on both sides, scores lower), `get` (reads the field; default: the property, a dotted path reads nested ones) and any [match option](/guide/options) (`algorithm`, `preset`, `ignoreWords`, `exactNumbers`...).
+- Match options at the top apply to every field; a field's own options win.
+- `threshold`: minimum record score, default 80.
+- A field empty on one side (`undefined`, `null`, `''`) is left out of the score. A field holding an array matches on its best value.
+- `blockBy` (for large lists): only records sharing a key are compared, for example `(r) => r.zip`, or several keys `(r) => [r.zip, r.phone]`. A record without a key is compared with nothing.
+
+`compareRecords` shows each field's score, to understand and tune a match. `groupRecords` puts each record in the group whose first record it matches best; `dedupeRecords` keeps the first record of each group. `joinRecords` returns, for each left record, the best right record with its score and field scores; with `unique: true`, a right record goes to one left record at most.
+
+```ts
+const options = {
+  fields: {
+    name: { weight: 3, ignoreWords: ['sarl', 'sas', 'inc'] },
+    address: { weight: 2, exactNumbers: true },
+    zip: { weight: 0, minScore: 100 }, // must be the same, counts for nothing else
+  },
+  blockBy: (c) => c.zip,
+}
+compareRecords(
+  { name: 'SARL Dupont', address: '12 rue de la Paix', zip: '75002' },
+  { name: 'Dupont SAS', address: '12 r de la paix', zip: '75002' },
+  options,
+)
+// { score: 95.3, match: true, threshold: 80, fields: { name: { score: 100, ... }, address: { score: 88.24, ... }, ... }, failed: [], missing: [] }
+// With '14 rue de la paix' instead, the address scores 0 (exactNumbers) and the record 60: no match.
+
+dedupeRecords(customers, options)
+joinRecords(orders, customers, { ...options, unique: true })
+// [{ item: order, index: 0, match: { item: customer, index: 4, score: 95.3, fields: { name: 100, address: 88.24, zip: 100 } } }, ...]
+```
+
+Unlike `dedupe(items, { keys, everyKey: true })`, which needs every field to match on its own, record functions weigh the fields: a typo in the name can be made up for by an identical address.
+
+## tune
+
+*Since 2.11.0.*
+
+```ts
+tune(pairs: readonly LabelledPair[], options?: TuneOptions): TuneResult
+```
+
+Picks the options and threshold that best separate your examples: pairs of texts labelled as matching (`true`) or not (`false`), as `[a, b, match]` or `{ a, b, match }`. It tries a few configurations (`partial`, `phonetic`, `acronyms`, `exactNumbers`, word order, spaces, the other algorithms), then combinations of the best ones, finds the best threshold for each, and returns the best with its precision, recall, F1, accuracy and the pairs it still gets wrong. 30 to 100 real pairs, with both kinds, are a good start; more is better.
+
+- Options you pass (`ignoreWords`, `languages`, a `preset`...) are kept in every configuration.
+- `candidates`: your own configurations to try, instead of the default ones. `[{}]` only picks a threshold.
+- `goal`: `'f1'` (default, balances both errors), `'precision'` (few wrong matches) or `'recall'` (few missed matches).
+
+```ts
+const { options, f1, falsePositives, falseNegatives } = tune([
+  ['Jean Dupont', 'Dupont Jean', true],
+  ['IBM', 'International Business Machines', true],
+  ['Apollo 11', 'Apollo 13', false],
+  ['Marie Curie', 'Pierre Curie', false],
+  // ...
+])
+options // { acronyms: true, exactNumbers: true, threshold: 73.33 }
+isMatch(a, b, options)
+```
+
+The threshold sits halfway between the lowest matching score and the next one down, to leave a margin. Check `falsePositives` and `falseNegatives`: they often show a label to fix, or an `ignoreWords` to add.
+
+## mergeRankings
+
+*Since 2.11.0.*
+
+```ts
+mergeRankings<T>(lists: readonly (readonly unknown[])[], options?: MergeRankingsOptions<T>): MergedItem<T>[]
+```
+
+Merges ranked lists, best first, into one with Reciprocal Rank Fusion (RRF): an item scores `weight / (k + rank)` in each list it appears in. For hybrid search: combine `search` results with full-text or embedding (vector) results without making their scores comparable. A list can hold items or results with an `item` property (what `search` returns).
+
+- `key`: what identifies an item across lists (default: the item itself).
+- `weights`: importance of each list, default 1 each.
+- `k`: default 60; higher gives lower-ranked items more say.
+- `limit`: maximum number of results.
+
+```ts
+const fuzzy = search(query, products, { keys: ['name'], preset: 'search' })
+const semantic = await vectorStore.query(query) // [{ item, score }], best first
+mergeRankings([fuzzy, semantic], { key: (p) => p.id, limit: 10 })
+// [{ item, score: 0.0325, ranks: [2, 1] }, { item, score: 0.0164, ranks: [1, null] }, ...]
 ```
 
 ## standardize

@@ -37,6 +37,34 @@ With several `keys`, any two texts that match make a duplicate: two contacts in 
 dedupe(contacts, { keys: ['name', 'city', 'email'], everyKey: true, threshold: 90 })
 ```
 
+### Weigh the fields (record linkage)
+
+When some fields matter more than others, or each needs its own options, compare records with [`dedupeRecords`](/api/#records-comparerecords-grouprecords-deduperecords-joinrecords) (*since 2.11.0*): each field gets a weight, the record score is their weighted average, and `minScore` makes a field mandatory. `blockBy` keeps large lists fast by only comparing records that share a key.
+
+```ts
+import { dedupeRecords, compareRecords } from 'fuzzy-toolkit'
+
+const options = {
+  fields: {
+    name: { weight: 3, ignoreWords: ['sarl', 'sas', 'inc', 'ltd'] },
+    address: { weight: 2, exactNumbers: true },
+    zip: { weight: 0, minScore: 100 },
+  },
+  blockBy: (c) => c.zip,
+}
+dedupeRecords(customers, options)
+compareRecords(customers[0], customers[1], options).fields // each field's score, to tune the weights
+```
+
+### Large lists
+
+On tens of thousands of rows, tell `dedupe` which items can be duplicates at all with `blockBy` (*since 2.11.0*): only items sharing that key are compared. Use a key duplicates always share, such as a postal code, a country or the first letter.
+
+```ts
+dedupe(customers, { keys: 'name', blockBy: (c) => c.zip })
+join(orders, customers, { left: 'name', right: 'name', blockBy: (r) => r.country })
+```
+
 ## See the groups
 
 `group()` returns every group, in the original order, so you can review before merging.

@@ -14,7 +14,7 @@ import {
   type Prepared,
   type ResolvedOptions,
 } from './engine.js';
-import { canBlock, createBlocker } from './blocking.js';
+import { canBlock, createBlocker, keyBlocks, type Blocker, type KeyBlocks } from './blocking.js';
 import { partialDistance } from './distance.js';
 import { findAllIn, findIn, highlightIn, type Found, type Name, type Segment } from './text.js';
 import { warnOnce, checkOptions } from './warn.js';
@@ -237,7 +237,7 @@ function pushTexts(out: ItemTexts, value: unknown, weight: number, key?: string)
  * Reads a property, or a nested one with a dotted path (`artist.name`). Arrays
  * along the path are read item by item (`tags.label` on `{ tags: [{ label }] }`).
  */
-function reader(name: string): (item: unknown) => unknown {
+export function reader(name: string): (item: unknown) => unknown {
   const path = name.includes('.') ? name.split('.') : null;
   const walk = (value: unknown, i: number): unknown => {
     if (i === path!.length || value == null) return value;
@@ -604,7 +604,7 @@ function gradeParts<K extends string>(
 function joinLists<L, R>(
   left: readonly L[],
   right: readonly R[],
-  options: Pick<JoinOptions<L, R>, 'left' | 'right' | 'unique'>,
+  options: Pick<JoinOptions<L, R>, 'left' | 'right' | 'unique' | 'blockBy'>,
   engine: Engine,
   threshold: number,
 ): JoinRow<L, R>[] {
@@ -613,14 +613,22 @@ function joinLists<L, R>(
   const entries = buildEntries(right, options.right, engine, undefined, true);
   // Weights above 1 let lower scores through: filter with the lowest score that can still count.
   const maxWeight = Math.max(1, ...entries.flatMap((e) => e.weights));
-  const blocker = canBlock(engine, threshold / maxWeight)
+  const blocker = !options.blockBy && canBlock(engine, threshold / maxWeight)
     ? createBlocker(entries.map((e) => e.prepared), threshold / maxWeight)
     : null;
   entries.forEach((entry, i) => blocker?.add(i, entry.prepared));
+  const blocks = options.blockBy ? keyBlocks(options.blockBy) : null;
+  entries.forEach((entry, i) => blocks?.add(i, blocks.keysOf(entry.item)));
   const candidates = (item: L, limit: number): Match<R>[] => {
     const byIndex = new Map<number, Match<R>>();
+    const inBlock = blocks ? blocks.ids(blocks.keysOf(item)) : null;
+    if (inBlock?.length === 0) return [];
     for (const text of getTexts(item).texts) {
-      const pool = blocker ? blocker.candidates([engine.read(text)]).map((i) => entries[i]!) : entries;
+      const pool = inBlock
+        ? inBlock.map((i) => entries[i]!)
+        : blocker
+          ? blocker.candidates([engine.read(text)]).map((i) => entries[i]!)
+          : entries;
       for (const match of rank(text, pool, engine, threshold, limit)) {
         const seen = byIndex.get(match.index);
         if (!seen || match.score > seen.score) byIndex.set(match.index, match);
@@ -685,12 +693,17 @@ function cluster<T>(
   threshold: number,
   method: 'fuzzy' | 'fingerprint' = 'fuzzy',
   everyKey = false,
+  blockBy?: (item: T) => unknown,
 ): T[][] {
-  if (everyKey && method === 'fuzzy') return clusterEveryKey(entries, engine, threshold);
+  const blocks = blockBy ? keyBlocks(blockBy) : null;
+  if (everyKey && method === 'fuzzy') return clusterEveryKey(entries, engine, threshold, blocks);
   if (method === 'fingerprint') {
     const byKey = new Map<string, T[]>();
+    let alone = 0;
     for (const entry of entries) {
-      const key = entry.prepared.map((p) => fingerprintOf(p.text)).join('\u0001');
+      // With blockBy, the same fingerprint in another block is another group; no key, a group of its own.
+      const block = blocks ? blocks.keysOf(entry.item).sort().join('\u0003') || `\u0004${alone++}` : '';
+      const key = block + '\u0002' + entry.prepared.map((p) => fingerprintOf(p.text)).join('\u0001');
       const members = byKey.get(key);
       if (members) members.push(entry.item);
       else byKey.set(key, [entry.item]);
@@ -698,22 +711,26 @@ function cluster<T>(
     return [...byKey.values()];
   }
   const groups: { leader: Entry<T>; members: T[] }[] = [];
-  const blocker = canBlock(engine, threshold) ? createBlocker(entries.map((e) => e.prepared), threshold) : null;
+  // With blockBy, blocks are what limits the pairs; the letter test below stays exact.
+  const exact = canBlock(engine, threshold);
+  const blocker = exact && !blocks ? createBlocker(entries.map((e) => e.prepared), threshold) : null;
   // Items that read the same land where the first of them did.
   const seen = new Map<string, (typeof groups)[number]>();
   // Edits a pair may need and still reach the threshold, per character of the longer text.
   const slack = 1 - (threshold - 0.01) / 100;
   const plain = (e: Entry<T>): boolean => e.prepared.length === 1 && e.prepared[0]!.alt === undefined;
   for (const entry of entries) {
-    const key = textKey(entry);
-    let home: (typeof groups)[number] | undefined = seen.get(key);
+    const keys = blocks ? blocks.keysOf(entry.item) : null;
+    // With blockBy, the same text in another block is another item; with no key, it stays alone.
+    const key = keys ? (keys.length > 0 ? keys.join('\u0003') + '\u0004' + textKey(entry) : null) : textKey(entry);
+    let home: (typeof groups)[number] | undefined = key === null ? undefined : seen.get(key);
     if (home) {
       home.members.push(entry.item);
       continue;
     }
-    const ids = blocker ? blocker.candidates(entry.prepared) : null;
+    const ids = candidateGroups(blocker, entry, keys, blocks);
     const count = ids ? ids.length : groups.length;
-    const one = blocker !== null && plain(entry);
+    const one = exact && plain(entry);
     outer: for (let g = 0; g < count; g += 1) {
       const group = groups[ids ? ids[g]! : g]!;
       // Each letter one text has and the other lacks costs an edit, whatever
@@ -737,22 +754,34 @@ function cluster<T>(
     if (home) home.members.push(entry.item);
     else {
       blocker?.add(groups.length, entry.prepared);
+      blocks?.add(groups.length, keys!);
       groups.push((home = { leader: entry, members: [entry.item] }));
     }
-    seen.set(key, home);
+    if (key !== null) seen.set(key, home);
   }
   return groups.map((g) => g.members);
 }
 
-function clusterEveryKey<T>(entries: readonly Entry<T>[], engine: Engine, threshold: number): T[][] {
+/**
+ * Groups to try: with `blockBy`, those sharing a key (blocks are small, so the
+ * text blocker would cost more than it saves); otherwise what the text blocker
+ * allows. Null: all.
+ */
+function candidateGroups(blocker: Blocker | null, entry: Entry<unknown>, keys: readonly string[] | null, blocks: KeyBlocks | null): number[] | null {
+  if (blocks) return blocks.ids(keys!);
+  return blocker ? blocker.candidates(entry.prepared) : null;
+}
+
+function clusterEveryKey<T>(entries: readonly Entry<T>[], engine: Engine, threshold: number, blocks: KeyBlocks | null): T[][] {
   const groups: { leader: Map<string, Prepared[]>; members: T[] }[] = [];
   // Any pair of texts reaching the threshold is needed for every key to: blocking stays exact.
-  const blocker = canBlock(engine, threshold) ? createBlocker(entries.map((e) => e.prepared), threshold) : null;
+  const blocker = !blocks && canBlock(engine, threshold) ? createBlocker(entries.map((e) => e.prepared), threshold) : null;
   for (const entry of entries) {
     const texts = byKey(entry);
+    const keys = blocks ? blocks.keysOf(entry.item) : null;
     let home: (typeof groups)[number] | undefined;
     if (texts.size > 0) {
-      const ids = blocker ? blocker.candidates(entry.prepared) : null;
+      const ids = candidateGroups(blocker, entry, keys, blocks);
       const count = ids ? ids.length : groups.length;
       for (let g = 0; g < count && !home; g += 1) {
         const group = groups[ids ? ids[g]! : g]!;
@@ -762,6 +791,7 @@ function clusterEveryKey<T>(entries: readonly Entry<T>[], engine: Engine, thresh
     if (home) home.members.push(entry.item);
     else {
       blocker?.add(groups.length, entry.prepared);
+      blocks?.add(groups.length, keys!);
       groups.push({ leader: texts, members: [entry.item] });
     }
   }
@@ -1163,7 +1193,7 @@ export function dedupe<T>(items: readonly T[], ...args: ItemsArgs<T, GroupOption
 export function group<T>(items: readonly T[], ...args: ItemsArgs<T, GroupOptions<T>>): T[][] {
   const options = args[0] as GroupOptions<T> | undefined;
   const engine = getEngine(options);
-  return cluster(buildEntries(items, options?.keys, engine), engine, engine.options.threshold, options?.method, options?.everyKey === true);
+  return cluster(buildEntries(items, options?.keys, engine), engine, engine.options.threshold, options?.method, options?.everyKey === true, options?.blockBy);
 }
 
 /**

@@ -18,6 +18,23 @@ The project follows **semantic versioning**:
 
 ---
 
+## v2.11.0
+
+Scores and defaults are unchanged, except with `exactNumbers: true`, which was broken in 2.10.0 and 2.10.1: **if you use `exactNumbers`, read the Behavior change below**. New: record linkage (`compareRecords`, `dedupeRecords`, `joinRecords`), `blockBy` for large lists, `tune()` to pick options from examples, `mergeRankings()` for hybrid search. The new functions and options don't change what the others return.
+
+### Behavior change
+
+- `exactNumbers: true` compared the whole texts instead of their numbers (since 2.10.0): any other difference, even a typo, scored 0, so `10 Downing Street` and `10 Downnig Street` stayed apart. It now does what it says: texts with the same numbers score as without the option, texts with different numbers score 0. Only results with `exactNumbers: true` change. To keep the old results, compare the texts exactly instead (`threshold: 100`).
+
+### Added
+
+- `tune(pairs)`: give 30 to 100 pairs labelled as matching or not, get the options and threshold that separate them best, with precision, recall, F1 and the pairs still wrong. Tries `partial`, `phonetic`, `acronyms`, `exactNumbers`, word order and the other algorithms, and their combinations. See [tune](/api/#tune).
+- `mergeRankings(lists)`: Reciprocal Rank Fusion, to merge fuzzy results with full-text or embedding (vector) search results into one ranking. See [mergeRankings](/api/#mergerankings).
+- `blockBy` for `dedupe`, `group`, `standardize` and `join`: only items sharing a key are compared (`blockBy: (item) => item.zip`), so large lists stay fast. Opt-in: without it nothing changes. See [dedupe / group](/api/#dedupe-group).
+- Record linkage: `compareRecords`, `groupRecords`, `dedupeRecords` and `joinRecords` compare objects field by field, each field with its own weight and options, and combine the field scores into one weighted score. `minScore` makes a field mandatory (a postal code that must agree), `blockBy` only compares records sharing a key so large lists stay fast, and `compareRecords` returns each field's score. See [Records](/api/#records-comparerecords-grouprecords-deduperecords-joinrecords).
+
+---
+
 ## v2.10.1
 
 Documentation only: no code change, scores, defaults and outputs are the same as 2.10.0. This release brings the new README to the npm page.
