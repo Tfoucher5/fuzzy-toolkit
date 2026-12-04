@@ -306,7 +306,7 @@ const SUBSTRING_WEIGHT = 0.95;
 type Scores = Comparison['scores'];
 
 /** Scores two prepared texts. Fills `scores` with each strategy's result. */
-const numbersIn = (text: string): string => text.replace(/D+/g, ' ').trim();
+const numbersIn = (text: string): string => text.replace(/\D+/g, ' ').trim();
 
 export function scorePrepared(
   a: Prepared,

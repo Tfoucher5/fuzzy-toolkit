@@ -15,6 +15,14 @@ test('exactNumbers: texts whose numbers differ never match', () => {
   assert.equal(rows[0].match.item, 'iPhone 15');
 });
 
+test('exactNumbers: same numbers, a typo in the words still matches', () => {
+  // 2.10.0 and 2.10.1 compared the whole texts instead of their numbers: any difference gave 0.
+  assert.equal(similarity('12 rue de la Paix', '12 rue de la Paxi', exact), similarity('12 rue de la Paix', '12 rue de la Paxi'));
+  assert.ok(similarity('10 Downing Street', '10 Downing St', exact) > 0);
+  assert.deepEqual(dedupe(['10 Downing Street', '10 Downnig Street', '11 Downing Street'], exact), ['10 Downing Street', '11 Downing Street']);
+  assert.equal(similarity('Apollo 11', 'Apolo 13', exact), 0);
+});
+
 test('exactNumbers: off by default, and saved indexes keep their key', () => {
   assert.equal(similarity('2024-01-05', '2024-05-01'), 100);
   const saved = JSON.parse(JSON.stringify(createIndex(['a 1'], { preset: 'search' })));
