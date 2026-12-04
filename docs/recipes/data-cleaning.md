@@ -37,6 +37,25 @@ With several `keys`, any two texts that match make a duplicate: two contacts in 
 dedupe(contacts, { keys: ['name', 'city', 'email'], everyKey: true, threshold: 90 })
 ```
 
+### Weigh the fields (record linkage)
+
+When some fields matter more than others, or each needs its own options, compare records with [`dedupeRecords`](/api/#records-comparerecords-grouprecords-deduperecords-joinrecords) (*since 2.11.0*): each field gets a weight, the record score is their weighted average, and `minScore` makes a field mandatory. `blockBy` keeps large lists fast by only comparing records that share a key.
+
+```ts
+import { dedupeRecords, compareRecords } from 'fuzzy-toolkit'
+
+const options = {
+  fields: {
+    name: { weight: 3, ignoreWords: ['sarl', 'sas', 'inc', 'ltd'] },
+    address: { weight: 2, exactNumbers: true },
+    zip: { weight: 0, minScore: 100 },
+  },
+  blockBy: (c) => c.zip,
+}
+dedupeRecords(customers, options)
+compareRecords(customers[0], customers[1], options).fields // each field's score, to tune the weights
+```
+
 ## See the groups
 
 `group()` returns every group, in the original order, so you can review before merging.

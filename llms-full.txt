@@ -35,7 +35,7 @@ Extended search (`useExtendedSearch`), logical queries (`{ $and }`, `{ $or }`), 
 ## Main API (import from 'fuzzy-toolkit')
 
 ```ts
-import { similarity, isMatch, closest, search, createIndex, loadIndex, highlight, find, findAll, fingerprint, dedupe, standardize, group, join, check, checkAll, diff, normalize, compare, createMatcher, mapFields, repair } from 'fuzzy-toolkit'
+import { similarity, isMatch, closest, search, createIndex, loadIndex, highlight, find, findAll, fingerprint, dedupe, standardize, group, join, check, checkAll, diff, normalize, compare, createMatcher, mapFields, repair, compareRecords, dedupeRecords, groupRecords, joinRecords } from 'fuzzy-toolkit'
 
 similarity('stairway to heven', 'Stairway to Heaven')  // 94.44 (0 to 100)
 isMatch('Molière', 'moliere')                            // true (threshold 80 by default)
@@ -56,6 +56,11 @@ standardize(['Paris', 'paris', 'Pariss', 'Lyon'])       // (2.9.0+) ['Paris', 'P
 fingerprint('Doe, John')                                 // 'doe john'
 group(names, { keys: 'name' })                           // [[dupes...], ...]
 join(orders, customers, { left: 'customer', right: 'name', unique: true }) // [{ item, index, match }]
+// Record linkage (2.11.0+): each field with its weight and options, record score = weighted average of field scores
+const rec = { fields: { name: { weight: 3, ignoreWords: ['inc', 'sas'] }, address: { weight: 2, exactNumbers: true }, zip: { weight: 0, minScore: 100 /* must agree */ } }, blockBy: (r) => r.zip /* only compare same zip: fast on big lists */ }
+compareRecords(a, b, rec)        // { score, match, threshold, fields: { name: { score, weight, a, b, scores }, ... }, failed, missing }
+dedupeRecords(customers, rec); groupRecords(customers, rec) // empty fields are left out of the score
+joinRecords(orders, customers, { ...rec, unique: true }) // [{ item, index, match: { item, index, score, fields: { name: 100, ... } } }]
 check('bohemian rapsody', 'Bohemian Rhapsody').verdict   // 'correct' | 'close' | 'wrong'
 diff('rapsody', 'Rhapsody')                              // what was misspelled
 mapFields(['First Name', 'Zip', 'Phone #'], ['firstName', 'postalCode', 'phoneNumber']).mapping // { 'First Name': 'firstName', Zip: 'postalCode', 'Phone #': 'phoneNumber' }: CSV headers or an AI's JSON keys to your schema (2.8.0+), camelCase/snake_case and synonyms (dob, qty, zip...)
@@ -134,11 +139,6 @@ Claude Code: `claude mcp add fuzzy-toolkit -- npx -y fuzzy-toolkit mcp`
 # Full documentation
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/guide/getting-started -->
-
----
-title: "Getting started: fuzzy string matching in JavaScript"
-description: "Install fuzzy-toolkit, compare two strings, search a list with typos, suggest \"did you mean\", and pick the right function for your use case. Node, Bun, Deno, browsers."
----
 
 # Getting started
 
@@ -242,11 +242,6 @@ Next: [Options](https://tfoucher5.github.io/fuzzy-toolkit/guide/options).
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/guide/options -->
 
----
-title: "Options: threshold, presets, partial, phonetic, acronyms, word order"
-description: "Every fuzzy-toolkit option explained with examples: threshold, presets, partial and substring matching, phonetic, acronyms, word order, spaces, case, accents, numbers, ignored words."
----
-
 # Options
 
 Every function accepts the same flat options object. All fields are optional.
@@ -323,11 +318,6 @@ A number is a character like any other: `10 Downing Street` and `11 Downing Stre
 Short texts move fast: one typo in a 4-letter word already costs 25 points. Use `check()`'s `close` verdict to be kind without accepting wrong answers.
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/guide/extensions -->
-
----
-title: "Languages and presets: Spanish, German, Italian, Dutch and your own"
-description: "Numbers in words, articles, stop words and sounds-alike rules per language, ready-made presets for song titles or search, and how to write and test your own pack."
----
 
 # Languages and presets
 
@@ -543,11 +533,6 @@ other packs.
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/guide/how-it-works -->
 
----
-title: "How it works: normalization, Damerau-Levenshtein and bit-parallel search"
-description: "How fuzzy-toolkit reads texts (case, accents, numbers in words, word order) and scores them, and why it stays fast on big lists."
----
-
 # How it works
 
 ## The `smart` score
@@ -593,11 +578,6 @@ Measured with `npm run bench:real` on public datasets: see the [home page](https
 Run `npm run bench` in the repository to measure on your machine.
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/quiz -->
-
----
-title: "Quizzes and blind tests: grading typed answers"
-description: "Accept answers with typos, accents and word order mistakes, say \"almost\" when it is close, and check a title and an artist at once."
----
 
 # Quizzes and blind tests
 
@@ -722,11 +702,6 @@ Use `compare()` on real player answers to see where scores land before changing 
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/search -->
 
----
-title: "Search as you type: a fast fuzzy search box"
-description: "Build a typo-tolerant search box with prefixes, acronyms and highlighted matches, in React or plain JavaScript, fast on tens of thousands of items."
----
-
 # Search as you type
 
 ```ts
@@ -842,11 +817,6 @@ createIndex(songs, { keys: ['title', { name: 'artist', weight: 0.8 }], preset: '
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/did-you-mean -->
 
----
-title: "\"Did you mean…?\" suggestions in JavaScript"
-description: "Suggest the closest command, city, product or word when the input has a typo, with fuzzy-toolkit closest() and createIndex()."
----
-
 # "Did you mean…?"
 
 ```ts
@@ -867,11 +837,6 @@ closest('pari', cities, { keys: ['name', 'aliases'] })?.item
 ```
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/find-in-text -->
-
----
-title: "Find names in a text, typos included"
-description: "Spot a title, a product or a person mentioned with typos inside a message, a paragraph or a transcript, with positions and scores."
----
 
 # Spot names in a text
 
@@ -929,11 +894,6 @@ highlight("c'est bohemian rapsody", 'Bohemian Rhapsody')
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/data-cleaning -->
 
----
-title: "Cleaning data: dedupe, record linkage, column mapping"
-description: "Remove near-duplicates, match two lists of customers or products (record linkage), map messy values and CSV headers to a clean schema in JavaScript."
----
-
 # Cleaning data
 
 ## Remove near-duplicates
@@ -964,6 +924,25 @@ With several `keys`, any two texts that match make a duplicate: two contacts in 
 
 ```ts
 dedupe(contacts, { keys: ['name', 'city', 'email'], everyKey: true, threshold: 90 })
+```
+
+### Weigh the fields (record linkage)
+
+When some fields matter more than others, or each needs its own options, compare records with [`dedupeRecords`](https://tfoucher5.github.io/fuzzy-toolkit/api/#records-comparerecords-grouprecords-deduperecords-joinrecords) (*since 2.11.0*): each field gets a weight, the record score is their weighted average, and `minScore` makes a field mandatory. `blockBy` keeps large lists fast by only comparing records that share a key.
+
+```ts
+import { dedupeRecords, compareRecords } from 'fuzzy-toolkit'
+
+const options = {
+  fields: {
+    name: { weight: 3, ignoreWords: ['sarl', 'sas', 'inc', 'ltd'] },
+    address: { weight: 2, exactNumbers: true },
+    zip: { weight: 0, minScore: 100 },
+  },
+  blockBy: (c) => c.zip,
+}
+dedupeRecords(customers, options)
+compareRecords(customers[0], customers[1], options).fields // each field's score, to tune the weights
 ```
 
 ## See the groups
@@ -1044,11 +1023,6 @@ const clean = rows.map((row) => country.closest(row.country, COUNTRIES)?.item ??
 ```
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/cli -->
-
----
-title: "Command line: dedupe, join and clean CSV files"
-description: "Remove near-duplicate rows, match two spreadsheets, rename columns and search a CSV or JSON file from the terminal with npx, no code."
----
 
 # Command line
 
@@ -1178,11 +1152,6 @@ npx fuzzy-toolkit compare "beyonsay" "Beyoncé" --phonetic
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/recipes/ai-agents -->
 
----
-title: "AI agents: MCP server, repairing LLM JSON output, ai-setup"
-description: "Give AI agents fuzzy matching tools with the fuzzy-toolkit MCP server, repair the JSON a model returns against its schema, and teach coding assistants the API."
----
-
 # AI agents and assistants
 
 fuzzy-toolkit is built to be used by AI coding assistants and agents as much as by people.
@@ -1299,11 +1268,6 @@ import { compareTwoStrings } from 'fuzzy-toolkit/string-similarity' // 0 to 1, s
 ```
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/api/ -->
-
----
-title: "API reference"
-description: "Every fuzzy-toolkit function with its signature and examples: similarity, search, createIndex, closest, dedupe, join, check, find, highlight, diff, mapFields, repair, raw metrics, Fuse.js and string-similarity compatibility."
----
 
 # API reference
 
@@ -1496,6 +1460,51 @@ dedupe(contacts, { keys: ['name', 'city'] }).length                  // 1: the s
 dedupe(contacts, { keys: ['name', 'city'], everyKey: true }).length  // 2
 dedupe(contacts, { keys: 'email', everyKey: true }).length           // 3: empty emails are not duplicates
 ```
+
+## Records: compareRecords, groupRecords, dedupeRecords, joinRecords
+
+*Since 2.11.0.*
+
+```ts
+compareRecords<A, B>(a: A, b: B, options: RecordOptions): RecordComparison
+groupRecords<T>(items: readonly T[], options: RecordOptions<T>): T[][]
+dedupeRecords<T>(items: readonly T[], options: RecordOptions<T>): T[]
+joinRecords<L, R>(left: readonly L[], right: readonly R[], options: RecordOptions & { unique?: boolean }): RecordJoinRow<L, R>[]
+```
+
+Record linkage: two records are compared field by field, each field with its own options and weight, and the field scores are combined into one score, their weighted average. Use it to dedupe customers or contacts, or to join two exports where no single column is enough.
+
+- `fields`: names (`['name', 'city']`), or each name with its weight (`{ name: 3, city: 1 }`) or its own options: `weight` (default 1), `minScore` (0 to 100: the records never match when this field, filled on both sides, scores lower), `get` (reads the field; default: the property, a dotted path reads nested ones) and any [match option](https://tfoucher5.github.io/fuzzy-toolkit/guide/options) (`algorithm`, `preset`, `ignoreWords`, `exactNumbers`...).
+- Match options at the top apply to every field; a field's own options win.
+- `threshold`: minimum record score, default 80.
+- A field empty on one side (`undefined`, `null`, `''`) is left out of the score. A field holding an array matches on its best value.
+- `blockBy` (for large lists): only records sharing a key are compared, for example `(r) => r.zip`, or several keys `(r) => [r.zip, r.phone]`. A record without a key is compared with nothing.
+
+`compareRecords` shows each field's score, to understand and tune a match. `groupRecords` puts each record in the group whose first record it matches best; `dedupeRecords` keeps the first record of each group. `joinRecords` returns, for each left record, the best right record with its score and field scores; with `unique: true`, a right record goes to one left record at most.
+
+```ts
+const options = {
+  fields: {
+    name: { weight: 3, ignoreWords: ['sarl', 'sas', 'inc'] },
+    address: { weight: 2, exactNumbers: true },
+    zip: { weight: 0, minScore: 100 }, // must be the same, counts for nothing else
+  },
+  blockBy: (c) => c.zip,
+}
+compareRecords(
+  { name: 'SARL Dupont', address: '12 rue de la Paix', zip: '75002' },
+  { name: 'Dupont SAS', address: '12 r de la paix', zip: '75002' },
+  options,
+)
+// { score: 95.3, match: true, threshold: 80, fields: { name: { score: 100, ... }, address: { score: 88.24, ... }, ... }, failed: [], missing: [] }
+// With '14 rue de la paix' instead, the address scores 0 (exactNumbers) and the record 60: no match.
+
+dedupeRecords(customers, options)
+joinRecords(orders, customers, { ...options, unique: true })
+// [{ item: order, index: 0, match: { item: customer, index: 4, score: 95.3, fields: { name: 100, address: 88.24, zip: 100 } } }, ...]
+```
+
+Unlike `dedupe(items, { keys, everyKey: true })`, which needs every field to match on its own, record functions weigh the fields: a typo in the name can be made up for by an identical address.
 
 ## standardize
 
@@ -1810,11 +1819,6 @@ What differs:
 For new code, prefer [`createIndex`](#createindex): it has more options (presets, languages, `closest`, `highlight`).
 
 <!-- https://tfoucher5.github.io/fuzzy-toolkit/guide/migration -->
-
----
-title: "Upgrading from v1"
-description: "What changed between fuzzy-toolkit v1 and v2: renamed functions and options, the 0-100 scores, and behavior fixes."
----
 
 # Upgrading from v1
 

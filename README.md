@@ -51,7 +51,7 @@ Scores go from 0 to 100, and the default threshold is 80. AI agents get the same
 
 ## Why fuzzy-toolkit
 
-- **One function per job.** Grade answers (`check`), search as you type (`createIndex`), suggest corrections (`closest`), spot names in a message (`find`, `findAll`), clean data (`dedupe`, `standardize`, `join`), map CSV headers to your schema (`mapFields`), repair what a model returned (`repair`), show what was misspelled (`diff`).
+- **One function per job.** Grade answers (`check`), search as you type (`createIndex`), suggest corrections (`closest`), spot names in a message (`find`, `findAll`), clean data (`dedupe`, `standardize`, `join`, and field by field with weights: `dedupeRecords`, `joinRecords`), map CSV headers to your schema (`mapFields`), repair what a model returned (`repair`), show what was misspelled (`diff`).
 - **Finds more, waits less.** On song titles with typos it finds more than Fuse.js, 13 times faster ([benchmarks](https://tfoucher5.github.io/fuzzy-toolkit/guide/benchmarks)).
 - **Right by default.** On 3,000 simulated blind-test guesses, 97.6% of right answers were accepted and 0% of wrong ones.
 - **Speaks 6 languages.** Numbers in words, articles and sounds in English, French, Spanish, German, Italian and Dutch, plus your own packs.

@@ -1,11 +1,12 @@
 {
-  "everything": 21.3,
+  "everything": 23.2,
   "similarity / isMatch": 10.3,
   "check / checkAll (quiz)": 10.9,
   "createMatcher (every method)": 15.3,
   "createIndex / search / highlight": 13.6,
   "standardize": 12.5,
   "findAll": 11.8,
+  "compareRecords / joinRecords": 12.3,
   "mapFields": 11.2,
   "repair": 15,
   "levenshtein / damerau": 1.5,

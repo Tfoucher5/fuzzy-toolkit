@@ -63,3 +63,9 @@ test('CommonJS: Vue and Svelte helpers', () => {
   assert.equal(found[0].item, 'Paris');
   assert.deepEqual(segments('ab', [[0, 1]]), [{ text: 'a', match: true }, { text: 'b', match: false }]);
 });
+
+test('CommonJS: record functions', () => {
+  const { compareRecords, dedupeRecords } = require('../dist/cjs/index.js');
+  assert.equal(compareRecords({ a: 'x' }, { a: 'x' }, { fields: ['a'] }).score, 100);
+  assert.equal(dedupeRecords([{ a: 'x' }, { a: 'x' }], { fields: ['a'] }).length, 1);
+});

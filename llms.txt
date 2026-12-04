@@ -35,7 +35,7 @@ Extended search (`useExtendedSearch`), logical queries (`{ $and }`, `{ $or }`), 
 ## Main API (import from 'fuzzy-toolkit')
 
 ```ts
-import { similarity, isMatch, closest, search, createIndex, loadIndex, highlight, find, findAll, fingerprint, dedupe, standardize, group, join, check, checkAll, diff, normalize, compare, createMatcher, mapFields, repair } from 'fuzzy-toolkit'
+import { similarity, isMatch, closest, search, createIndex, loadIndex, highlight, find, findAll, fingerprint, dedupe, standardize, group, join, check, checkAll, diff, normalize, compare, createMatcher, mapFields, repair, compareRecords, dedupeRecords, groupRecords, joinRecords } from 'fuzzy-toolkit'
 
 similarity('stairway to heven', 'Stairway to Heaven')  // 94.44 (0 to 100)
 isMatch('Molière', 'moliere')                            // true (threshold 80 by default)
@@ -56,6 +56,11 @@ standardize(['Paris', 'paris', 'Pariss', 'Lyon'])       // (2.9.0+) ['Paris', 'P
 fingerprint('Doe, John')                                 // 'doe john'
 group(names, { keys: 'name' })                           // [[dupes...], ...]
 join(orders, customers, { left: 'customer', right: 'name', unique: true }) // [{ item, index, match }]
+// Record linkage (2.11.0+): each field with its weight and options, record score = weighted average of field scores
+const rec = { fields: { name: { weight: 3, ignoreWords: ['inc', 'sas'] }, address: { weight: 2, exactNumbers: true }, zip: { weight: 0, minScore: 100 /* must agree */ } }, blockBy: (r) => r.zip /* only compare same zip: fast on big lists */ }
+compareRecords(a, b, rec)        // { score, match, threshold, fields: { name: { score, weight, a, b, scores }, ... }, failed, missing }
+dedupeRecords(customers, rec); groupRecords(customers, rec) // empty fields are left out of the score
+joinRecords(orders, customers, { ...rec, unique: true }) // [{ item, index, match: { item, index, score, fields: { name: 100, ... } } }]
 check('bohemian rapsody', 'Bohemian Rhapsody').verdict   // 'correct' | 'close' | 'wrong'
 diff('rapsody', 'Rhapsody')                              // what was misspelled
 mapFields(['First Name', 'Zip', 'Phone #'], ['firstName', 'postalCode', 'phoneNumber']).mapping // { 'First Name': 'firstName', Zip: 'postalCode', 'Phone #': 'phoneNumber' }: CSV headers or an AI's JSON keys to your schema (2.8.0+), camelCase/snake_case and synonyms (dob, qty, zip...)

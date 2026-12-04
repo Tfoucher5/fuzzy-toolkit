@@ -16,6 +16,16 @@ The project follows **semantic versioning**:
 
 ## Unreleased
 
+Scores and defaults are unchanged, except with `exactNumbers: true`, which was broken; see **Behavior change**. The new functions don't change what the others return.
+
+### Behavior change
+
+- `exactNumbers: true` compared the whole texts instead of their numbers (since 2.10.0): any other difference, even a typo, scored 0, so `10 Downing Street` and `10 Downnig Street` stayed apart. It now does what it says: texts with the same numbers score as without the option, texts with different numbers score 0. Only results with `exactNumbers: true` change. To keep the old results, compare the texts exactly instead (`threshold: 100`).
+
+### Added
+
+- Record linkage: `compareRecords`, `groupRecords`, `dedupeRecords` and `joinRecords` compare objects field by field, each field with its own weight and options, and combine the field scores into one weighted score. `minScore` makes a field mandatory (a postal code that must agree), `blockBy` only compares records sharing a key so large lists stay fast, and `compareRecords` returns each field's score. See [Records](/api/#records-comparerecords-grouprecords-deduperecords-joinrecords).
+
 ---
 
 ## v2.10.1

@@ -195,6 +195,51 @@ dedupe(contacts, { keys: ['name', 'city'], everyKey: true }).length  // 2
 dedupe(contacts, { keys: 'email', everyKey: true }).length           // 3: empty emails are not duplicates
 ```
 
+## Records: compareRecords, groupRecords, dedupeRecords, joinRecords
+
+*Since 2.11.0.*
+
+```ts
+compareRecords<A, B>(a: A, b: B, options: RecordOptions): RecordComparison
+groupRecords<T>(items: readonly T[], options: RecordOptions<T>): T[][]
+dedupeRecords<T>(items: readonly T[], options: RecordOptions<T>): T[]
+joinRecords<L, R>(left: readonly L[], right: readonly R[], options: RecordOptions & { unique?: boolean }): RecordJoinRow<L, R>[]
+```
+
+Record linkage: two records are compared field by field, each field with its own options and weight, and the field scores are combined into one score, their weighted average. Use it to dedupe customers or contacts, or to join two exports where no single column is enough.
+
+- `fields`: names (`['name', 'city']`), or each name with its weight (`{ name: 3, city: 1 }`) or its own options: `weight` (default 1), `minScore` (0 to 100: the records never match when this field, filled on both sides, scores lower), `get` (reads the field; default: the property, a dotted path reads nested ones) and any [match option](/guide/options) (`algorithm`, `preset`, `ignoreWords`, `exactNumbers`...).
+- Match options at the top apply to every field; a field's own options win.
+- `threshold`: minimum record score, default 80.
+- A field empty on one side (`undefined`, `null`, `''`) is left out of the score. A field holding an array matches on its best value.
+- `blockBy` (for large lists): only records sharing a key are compared, for example `(r) => r.zip`, or several keys `(r) => [r.zip, r.phone]`. A record without a key is compared with nothing.
+
+`compareRecords` shows each field's score, to understand and tune a match. `groupRecords` puts each record in the group whose first record it matches best; `dedupeRecords` keeps the first record of each group. `joinRecords` returns, for each left record, the best right record with its score and field scores; with `unique: true`, a right record goes to one left record at most.
+
+```ts
+const options = {
+  fields: {
+    name: { weight: 3, ignoreWords: ['sarl', 'sas', 'inc'] },
+    address: { weight: 2, exactNumbers: true },
+    zip: { weight: 0, minScore: 100 }, // must be the same, counts for nothing else
+  },
+  blockBy: (c) => c.zip,
+}
+compareRecords(
+  { name: 'SARL Dupont', address: '12 rue de la Paix', zip: '75002' },
+  { name: 'Dupont SAS', address: '12 r de la paix', zip: '75002' },
+  options,
+)
+// { score: 95.3, match: true, threshold: 80, fields: { name: { score: 100, ... }, address: { score: 88.24, ... }, ... }, failed: [], missing: [] }
+// With '14 rue de la paix' instead, the address scores 0 (exactNumbers) and the record 60: no match.
+
+dedupeRecords(customers, options)
+joinRecords(orders, customers, { ...options, unique: true })
+// [{ item: order, index: 0, match: { item: customer, index: 4, score: 95.3, fields: { name: 100, address: 88.24, zip: 100 } } }, ...]
+```
+
+Unlike `dedupe(items, { keys, everyKey: true })`, which needs every field to match on its own, record functions weigh the fields: a typo in the name can be made up for by an identical address.
+
 ## standardize
 
 *Since 2.9.0.*

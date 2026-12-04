@@ -237,7 +237,7 @@ function pushTexts(out: ItemTexts, value: unknown, weight: number, key?: string)
  * Reads a property, or a nested one with a dotted path (`artist.name`). Arrays
  * along the path are read item by item (`tags.label` on `{ tags: [{ label }] }`).
  */
-function reader(name: string): (item: unknown) => unknown {
+export function reader(name: string): (item: unknown) => unknown {
   const path = name.includes('.') ? name.split('.') : null;
   const walk = (value: unknown, i: number): unknown => {
     if (i === path!.length || value == null) return value;

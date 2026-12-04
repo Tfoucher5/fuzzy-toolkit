@@ -9,6 +9,10 @@ import {
   similarity,
   diff,
   mapFields,
+  compareRecords,
+  joinRecords,
+  dedupeRecords,
+  type RecordComparison,
   repair,
   type FieldMapping,
   defineLanguage,
@@ -218,3 +222,14 @@ declare const deep: { a: { b: { c: { d: { e: string; n: number } } } } }[];
 search('x', deep, { keys: ['a.b.c.d.e', 'a.b.c.d.e.f.g'] });
 // @ts-expect-error the checked levels still reject unknown properties
 search('x', deep, { keys: ['a.b.x.d.e'] });
+
+// Record functions: per-field weights and options, typed results.
+type Customer = { name: string; zip: string };
+const customers: Customer[] = [{ name: 'Jean', zip: '75011' }];
+const recordOptions = { fields: { name: { weight: 3, preset: 'search' as const }, zip: { weight: 0, minScore: 100 } }, blockBy: (c: Customer) => c.zip };
+const recordCmp: RecordComparison = compareRecords(customers[0]!, customers[0]!, recordOptions);
+const nameScore: number | null = recordCmp.fields['name']!.score;
+const kept: Customer[] = dedupeRecords(customers, recordOptions);
+const joinedRecord: Customer | undefined = joinRecords(customers, customers, { fields: ['name'], unique: true })[0]!.match?.item;
+// @ts-expect-error fields are required
+compareRecords(customers[0]!, customers[0]!, {});

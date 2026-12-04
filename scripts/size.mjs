@@ -18,6 +18,7 @@ const cases = {
   'createIndex / search / highlight': `export { createIndex, search, highlight } from './dist/esm/index.js'`,
   'standardize': `export { standardize } from './dist/esm/index.js'`,
   'findAll': `export { findAll } from './dist/esm/index.js'`,
+  'compareRecords / joinRecords': `export { compareRecords, dedupeRecords, joinRecords } from './dist/esm/index.js'`,
   'mapFields': `export { mapFields } from './dist/esm/index.js'`,
   'repair': `export { repair } from './dist/esm/index.js'`,
   'levenshtein / damerau': `export { levenshtein, damerau } from './dist/esm/index.js'`,
