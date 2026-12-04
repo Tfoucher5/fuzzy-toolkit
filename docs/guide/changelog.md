@@ -16,7 +16,11 @@ The project follows **semantic versioning**:
 
 ## Unreleased
 
-Scores and defaults are unchanged, except with `exactNumbers: true`, which was broken; see **Behavior change**. The new functions don't change what the others return.
+---
+
+## v2.11.0
+
+Scores and defaults are unchanged, except with `exactNumbers: true`, which was broken in 2.10.0 and 2.10.1: **if you use `exactNumbers`, read the Behavior change below**. New: record linkage (`compareRecords`, `dedupeRecords`, `joinRecords`), `blockBy` for large lists, `tune()` to pick options from examples, `mergeRankings()` for hybrid search. The new functions and options don't change what the others return.
 
 ### Behavior change
 
