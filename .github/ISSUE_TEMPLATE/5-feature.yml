@@ -1,16 +1,41 @@
-name: Feature request
-description: Something fuzzy-toolkit could do.
+name: Idea or proposal
+description: Anything fuzzy-toolkit could do or do better. A rough idea is enough.
 labels: [enhancement]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can propose anything: an algorithm, an adapter for your framework or runtime, a speed-up, an option, a recipe.
+        One line is enough to start. The only rules: zero runtime dependencies, it runs everywhere, and today's results don't change by surprise (new behavior comes as an option).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of idea
+      options:
+        - A new function or option
+        - An algorithm or a metric
+        - An adapter or integration (framework, runtime, database, tool)
+        - Speed or bundle size
+        - Docs, a recipe or an example
+        - Something else
+    validations:
+      required: true
   - type: textarea
     id: need
     attributes:
       label: What you're trying to do
-      description: The problem first; a solution is welcome but optional.
+      description: The problem or the situation first. A solution is welcome but optional.
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
       label: How it could look
+      description: Optional. Code, an API sketch, a link to how another library does it.
       render: js
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Taking part
+      options:
+        - label: I'd like to write it myself (you'll get pointers on where to start).

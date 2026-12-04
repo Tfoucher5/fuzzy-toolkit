@@ -1,8 +1,37 @@
 # Contributing to fuzzy-toolkit
 
-Thanks for helping! Contributions of every size are welcome: a typo in the
-docs, a failing case, a new language, a preset for your kind of data, a
-faster algorithm. You can write issues and pull requests in English or French.
+Thanks for helping! fuzzy-toolkit wants to be the fuzzy matching toolkit for
+everyone: any language, any kind of data, any environment (Node, browsers,
+Bun, Deno, workers, edge runtimes, AI agents...). That only works if people
+bring what they need, so **anyone can propose anything**: a new algorithm, a
+language, a preset, an adapter for a framework or runtime, a speed-up, a
+recipe. You can write issues and pull requests in English or French.
+
+## Propose anything
+
+There is no idea too small or too far from what exists today. If it helps
+someone match text, it has a place here. Three rules keep the package
+usable by everyone, and every proposal is shaped to fit them:
+
+1. **Zero runtime dependencies.** Whatever ships to users is written in the
+   repository. Dev tools are fine.
+2. **Runs everywhere.** Node 18+, browsers, ESM and CommonJS, Windows.
+3. **Existing results never change by surprise.** Apps set thresholds on
+   scores. A new behavior comes as an option people turn on; it can become
+   the default only in a major version (see [Versioning](#versioning)).
+
+A proposal that changes today's results is still welcome: it lands as an
+option now, and is considered as a default for the next major.
+
+## The fast path
+
+| You have... | Do this |
+| --- | --- |
+| A typo, a broken link, a small fix | Open a pull request directly. No issue needed. |
+| An idea, even rough | Open an [idea or proposal](https://github.com/Tfoucher5/fuzzy-toolkit/issues/new/choose) issue. One line is enough; you'll get an answer on how to land it. |
+| A language pack or a preset | Start it with `npx fuzzy-toolkit new-pack language <code>` or `new-pack preset <name>`. Publish it on npm yourself (no approval needed), or propose it for the core. |
+| A bigger change in the core | Open an issue first and wait for a go, so your time isn't spent on a direction that can't merge. |
+| Some time and no idea | Pick a [good first issue](https://github.com/Tfoucher5/fuzzy-toolkit/issues?q=is%3Aopen+label%3A%22good+first+issue%22) or a [help wanted](https://github.com/Tfoucher5/fuzzy-toolkit/issues?q=is%3Aopen+label%3A%22help+wanted%22) one, and comment that you take it. |
 
 ## Ways to help
 
@@ -22,8 +51,18 @@ faster algorithm. You can write issues and pull requests in English or French.
   package. Publish it on npm as `fuzzy-toolkit-preset-<name>` with
   the keyword `fuzzy-toolkit-plugin`. Presets of general interest can also
   be proposed for the core with the "Preset proposal" template.
+- **Add an algorithm or a metric.** A new distance, a better score for
+  some kind of text (codes, names, addresses...). Land it as a new function
+  or an opt-in option, with a benchmark in `bench/` showing what it gains.
+- **Bring it to your environment.** An adapter or a recipe for a framework,
+  a runtime, a database or a tool (like the existing React, Vue, Svelte,
+  Web Worker and MCP helpers). Adapters stay optional imports, so nobody
+  pays for what they don't use.
+- **Make it faster or smaller.** Same results, less time or fewer bytes.
+  `npm run bench` and `npm run size` show the difference; the golden tests
+  prove results didn't move.
 - **Propose a feature.** Missing an option, a function, a metric, an
-  integration? Open a "Feature request" issue, or start a
+  integration? Open an "Idea or proposal" issue, or start a
   [discussion](https://github.com/Tfoucher5/fuzzy-toolkit/discussions) if the
   idea is still rough. Say what you're trying to do; a solution is optional.
   For a big change, wait for a go before writing the code.
